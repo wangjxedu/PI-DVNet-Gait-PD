@@ -1,0 +1,76 @@
+# Calibration-Free Physics-Informed Dual-View RGB Gait Dynamics & Normative Deviation Modeling (`PI-DVNet-v2`)
+
+Official modular Python implementation for:
+
+> **Calibration-Free Physics-Informed Dual-View RGB Gait Dynamics and Normative Deviation Modeling for Parkinson's Disease Screening and Severity Assessment**  
+> Jinxuan Wang\*, Hua Huo, Ganqin Du, Wei Si, Chen Zhang, Yajing Cheng  
+> *School of Artificial Intelligence, Luoyang Institute of Science and Technology; School of Information Engineering & First Affiliated Hospital, Henan University of Science and Technology.*
+
+---
+
+## Overview
+
+This repository provides the complete, privacy-preserving algorithmic pipeline for markerless orthogonal dual-view (sagittal + coronal) RGB gait analysis in Parkinson's disease (PD) and non-idiopathic parkinsonism (NIP):
+
+1. **Unique-Refresh Video IO (`src/video_io.py`)**: Recovers physical sensor-refresh timestamps from mixed-hardware clinical recordings (e.g., legacy held-frame ~9.5 refreshes/s streams embedded inside 30 fps containers vs. native 30 fps cameras).
+2. **Batched Halpe-26 Whole-Body & Foot Pose (`src/pose_rtmpose26.py`) + Active-Walker Tracking (`src/tracking.py`)**: ONNX Runtime CUDA batched `YOLOv8m + RTMPose-x` (Halpe-26 including 6 bilateral foot landmarks) with continuous-time multi-person clinician rejection.
+3. **Calibration-Free Pinhole Projective Synchronization (`src/sync.py`)**: Aligns unsynchronized side and front cameras without genlock or checkerboards by maximizing depth-coupled correlation $x_s(t+\tau) \propto 1/h_f(t)$ with half-video drift QC.
+4. **Uniform 10.0 Hz PCHIP Harmonization & 10-Segment 2D CoM-ZMP Biomechanics (`src/biomechanics.py`)**: Shape-preserving PCHIP resampling onto a strict 10.0 Hz grid ($\Delta t=0.100\text{ s}$), 3.5 Hz zero-phase Butterworth filtering, 10-segment Winter/Dempster 2D kinematic-inertial CoM-ZMP proxies, Hof XCoM Margin of Stability, Halpe-26 foot micro-kinematics, and 180° turning pauses.
+5. **HC-Normative W-Score & Dynamics-Invariant `PI-DVNet-v2` Hybrid (`src/normative_wscore.py`, `src/model_pidvnet_v2.py`)**: Strictly in-fold age/sex/height-adjusted Ridge W-Scores fused with a lightweight 315.4 K-parameter three-stream temporal network (zero-mean dynamics, front-view horizontal-mirror augmentation, dilated ResTCNs, bidirectional 4-head cross-view attention, and physics-gated FiLM) under inner-3-fold nested standardization and 2-parameter Platt calibration.
+
+---
+
+## Quickstart (Zero-Patient-Data Synthetic Verification)
+
+Verify all four computational stages end-to-end on synthetic dual-view Halpe-26 trajectories without any clinical data:
+
+```bash
+pip install -r requirements.txt
+python verify_synthetic_pipeline.py
+```
+
+The smoke test verifies:
+- Calibration-free pinhole synchronization (`true lag = +0.200 s`, mixed 30 fps vs. ~9.5 fps `[3,3,4]` stream)
+- Uniform 10.0 Hz PCHIP resampling, straight-pass segmentation, and 10-segment 2D CoM-ZMP feature extraction
+- `PI-DVNet-v2` parameter count (`~315.4 K`), exact static-position shift invariance, CPU inference latency, temporal attention, and three-stream Input × Gradient attribution
+- Strictly in-fold HC-normative Ridge W-Score fitting and nested 2-parameter Platt hybrid fusion
+
+---
+
+## Repository Structure
+
+```text
+.
+├── verify_synthetic_pipeline.py     # End-to-end synthetic verification (zero patient data)
+├── requirements.txt                 # Python dependencies
+├── LICENSE                          # MIT License
+├── src/
+│   ├── video_io.py                  # Unique-refresh timestamp recovery
+│   ├── pose_rtmpose26.py            # Batched YOLOv8m + RTMPose-x (Halpe-26) wrapper
+│   ├── tracking.py                  # Continuous-time active-walker isolation
+│   ├── sync.py                      # Calibration-free projective synchronization
+│   ├── biomechanics.py              # 10.0 Hz PCHIP + 10-segment 2D CoM-ZMP + Halpe-26 metrics
+│   ├── normative_wscore.py          # Strictly in-fold Ridge W-Score & nested Platt fusion
+│   └── model_pidvnet_v2.py          # Dynamics-invariant PI-DVNet-v2 & Input x Gradient
+└── scripts/
+    ├── README.md                    # Data-root configuration & reproduction guide
+    ├── extract_gait_features.py     # Dual-view 69-feature extraction
+    ├── train_pidvnet_v2.py          # 5-fold subject-grouped PI-DVNet-v2 training
+    ├── strict_nested_cv_audit.py    # Inner-3-fold nested standardization, Platt & NIP audit
+    ├── repeated_5x5_nested_cv.py    # 5x5 repeated partition-invariance nested CV
+    └── lane_dca_passcount_audit.py  # Single-lane, paired lane shift, equal-footing DCA & pass-count audits
+```
+
+---
+
+## Data Availability & Ethics Governance
+
+This study was approved by the Ethics Committee of the First Affiliated Hospital of Henan University of Science and Technology (**IRB Approval No. 2023-03-K0029**) and conducted in accordance with the Declaration of Helsinki with written informed consent.
+
+To protect patient privacy, **no raw clinical videos, subject-level skeleton trajectories, or clinical registry tables are included in this repository**. Qualified academic researchers may submit controlled-access requests to the corresponding author (`wangjxedu@163.com`), subject to institutional data-custodian and Ethics Committee approval (No. 2023-03-K0029) and a formal data-use agreement.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
