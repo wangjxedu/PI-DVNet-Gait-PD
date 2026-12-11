@@ -3,7 +3,7 @@
 Official modular Python implementation for:
 
 > **Calibration-Free Physics-Informed Dual-View RGB Gait Dynamics and Normative Deviation Modeling for Parkinson's Disease Screening and Severity Assessment**  
-> Jinxuan Wang\*, Hua Huo, Ganqin Du, Wei Si, Chen Zhang, Yajing Cheng  
+> Jinxuan Wang\*, Hua Huo, Ganqin Du, Wei Si, Chen Zhang  
 > *School of Artificial Intelligence, Luoyang Institute of Science and Technology; School of Information Engineering & First Affiliated Hospital, Henan University of Science and Technology.*
 
 ---
