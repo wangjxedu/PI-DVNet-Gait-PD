@@ -60,10 +60,11 @@ from sklearn.model_selection import StratifiedKFold
 
 warnings.filterwarnings("ignore")
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(PROJECT_ROOT / "scripts" / "03_rtmpose26"))
-sys.path.insert(0, str(PROJECT_ROOT / "scripts" / "04_paper1_jbhi"))
+sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
+sys.path.insert(0, str(PROJECT_ROOT / "scripts" / "helpers"))
+sys.path.insert(0, str(PROJECT_ROOT / "scripts" / "helpers"))
 
 eval_mod = importlib.import_module("04_evaluate_jbhi_v2_rtmpose26")
 v2_mod = importlib.import_module("07b_train_pidvnet_v2_invariant")
@@ -73,7 +74,7 @@ aud_mod = importlib.import_module("06_jbhi_reviewer_audit_suite")
 DATA_ROOT = Path(os.environ.get("GAIT_DATA_ROOT", "./data"))
 V2_DIR = DATA_ROOT / "derived" / "video_gait_v2_rtmpose26"
 INTER = V2_DIR / "paper1_jbhi_assets" / "intermediate"
-INTER.mkdir(parents=True, exist_ok=True)
+INTER.mkdir(parents=True, exist_ok=True) if os.environ.get("GAIT_DATA_ROOT") else None
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 FRONT_SWAP_T = torch.tensor(v2_mod.FRONT_LR_SWAP, dtype=torch.long, device=DEVICE)

@@ -23,9 +23,9 @@ FS_UNIFORM = 10.0
 FC_LOWPASS = 3.5
 B_LP, A_LP = butter(4, FC_LOWPASS / (FS_UNIFORM / 2.0), btype="low")
 
-# 10-segment Winter/Dempster anatomical mass fractions:
+# 10-segment Winter/Dempster anatomical mass fractions (symmetric L/R):
 # [head, L_uarm, R_uarm, L_farm, R_farm, trunk, L_thigh, R_thigh, L_calf, R_calf]
-SEG_WEIGHTS = np.array([0.08, 0.027, 0.023, 0.027, 0.023, 0.47, 0.111, 0.064, 0.111, 0.064], dtype=np.float64)
+SEG_WEIGHTS = np.array([0.080, 0.027, 0.027, 0.023, 0.023, 0.470, 0.111, 0.111, 0.064, 0.064], dtype=np.float64)
 
 
 def lp_filter_10hz(y: np.ndarray) -> np.ndarray:

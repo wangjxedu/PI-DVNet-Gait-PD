@@ -54,6 +54,7 @@ The smoke test verifies:
 │   └── model_pidvnet_v2.py          # Dynamics-invariant PI-DVNet-v2 & Input x Gradient
 └── scripts/
     ├── README.md                    # Data-root configuration & reproduction guide
+    ├── helpers/                     # Shared baseline, ablation, and reviewer-audit helper modules
     ├── extract_gait_features.py     # Dual-view 69-feature extraction
     ├── train_pidvnet_v2.py          # 5-fold subject-grouped PI-DVNet-v2 training
     ├── strict_nested_cv_audit.py    # Inner-3-fold nested standardization, Platt & NIP audit

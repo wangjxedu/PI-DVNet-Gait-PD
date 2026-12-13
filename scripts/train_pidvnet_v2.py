@@ -47,7 +47,7 @@ SESS_CSV = V2_DIR / "features" / "session_features_v2.csv"
 TAB_OOF_CSV = V2_DIR / "eval" / "oof_predictions_v2_rtmpose26.csv"
 DEEP_OOF_CSV = V2_DIR / "eval" / "deep_models" / "deep_and_hybrid_oof_v2.csv"
 OUT_DIR = V2_DIR / "eval" / "pidvnet_v2_invariant"
-OUT_DIR.mkdir(parents=True, exist_ok=True)
+OUT_DIR.mkdir(parents=True, exist_ok=True) if os.environ.get("GAIT_DATA_ROOT") else None
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 

@@ -38,7 +38,7 @@ from scipy.signal import find_peaks
 
 warnings.filterwarnings("ignore")
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.sync import projective_sync_timed
@@ -57,7 +57,7 @@ V11_DIR = DATA_ROOT / "derived" / "pd_v1_1"
 V2_DIR = DATA_ROOT / "derived" / "video_gait_v2_rtmpose26"
 SKEL_DIR = V2_DIR / "skeletons"
 OUT_DIR = V2_DIR / "features"
-OUT_DIR.mkdir(parents=True, exist_ok=True)
+OUT_DIR.mkdir(parents=True, exist_ok=True) if os.environ.get("GAIT_DATA_ROOT") else None
 
 
 def extract_rich_pass_features(

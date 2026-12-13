@@ -41,17 +41,18 @@ from sklearn.model_selection import StratifiedKFold
 
 warnings.filterwarnings("ignore")
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(PROJECT_ROOT / "scripts" / "03_rtmpose26"))
-sys.path.insert(0, str(PROJECT_ROOT / "scripts" / "04_paper1_jbhi"))
+sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
+sys.path.insert(0, str(PROJECT_ROOT / "scripts" / "helpers"))
+sys.path.insert(0, str(PROJECT_ROOT / "scripts" / "helpers"))
 
 eval_mod = importlib.import_module("04_evaluate_jbhi_v2_rtmpose26")
 v1_mod = importlib.import_module("07_train_jbhi_pidvnet_and_baselines")
 v2_mod = importlib.import_module("07b_train_pidvnet_v2_invariant")
 ext_mod = importlib.import_module("04_run_extra_baselines_and_ablations")
 aud_mod = importlib.import_module("06_jbhi_reviewer_audit_suite")
-nest_mod = importlib.import_module("10_strict_nested_recompute")
+nest_mod = importlib.import_module("strict_nested_cv_audit")
 
 DATA_ROOT = Path(os.environ.get("GAIT_DATA_ROOT", "./data"))
 V2_DIR = DATA_ROOT / "derived" / "video_gait_v2_rtmpose26"
