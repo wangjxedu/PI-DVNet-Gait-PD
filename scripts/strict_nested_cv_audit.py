@@ -96,16 +96,15 @@ def gpu_augment_batch(sd: torch.Tensor, fd: torch.Tensor, ph: torch.Tensor, mk: 
     sd = sd.clone()
     fd = fd.clone()
     ph = ph.clone()
-    # 1) Front horizontal mirror (p=0.5)
+    # 1) Front horizontal mirror (p=0.5) — planar layout: [x(0:15), y(15:30), dx(30:45), dy(45:60)]
     flip = torch.rand(B, device=DEVICE) < 0.5
     if flip.any():
-        # Front: 30 pos (15 joints x 2) + 30 vel (15 joints x 2)
         f_fl = fd[flip]  # (Bf, T, 60)
-        pos = f_fl[:, :, :30].view(-1, f_fl.shape[1], 15, 2)[:, :, FRONT_SWAP_T, :].clone()
-        vel = f_fl[:, :, 30:].view(-1, f_fl.shape[1], 15, 2)[:, :, FRONT_SWAP_T, :].clone()
-        pos[:, :, :, 0] *= -1.0
-        vel[:, :, :, 0] *= -1.0
-        fd[flip] = torch.cat([pos.reshape(-1, f_fl.shape[1], 30), vel.reshape(-1, f_fl.shape[1], 30)], dim=-1)
+        fx = -f_fl[:, :, 0:15][:, :, FRONT_SWAP_T]
+        fy = f_fl[:, :, 15:30][:, :, FRONT_SWAP_T]
+        fdx = -f_fl[:, :, 30:45][:, :, FRONT_SWAP_T]
+        fdy = f_fl[:, :, 45:60][:, :, FRONT_SWAP_T]
+        fd[flip] = torch.cat([fx, fy, fdx, fdy], dim=-1)
         # Signed coronal physics channels: 8 (f_sway), 9 (f_vel_ml), 10 (zmp_f)
         ph[flip, :, 8] *= -1.0
         ph[flip, :, 9] *= -1.0
