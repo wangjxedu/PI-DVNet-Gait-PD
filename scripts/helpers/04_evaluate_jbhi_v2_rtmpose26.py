@@ -102,6 +102,18 @@ ZMP_ONLY_COLS = [
     "dual_zmp_2d_rms_pass_iqr",
 ]
 
+# Single-source-of-truth ablation feature subsets (strictly controlled: 33d kinematics + 18d ZMP_ONLY_COLS = 51d core)
+CORE_DUAL_ZMP_COLS = DOMAIN_A_PACE + DOMAIN_B_POSTURE_ARM + DOMAIN_C_SAG_ZMP + DOMAIN_D_CORONAL_2DZMP
+KINEMATICS_NO_ZMP_COLS = [c for c in CORE_DUAL_ZMP_COLS if c not in ZMP_ONLY_COLS]
+SIDE_ONLY_COLS = (
+    DOMAIN_A_PACE + DOMAIN_B_POSTURE_ARM + DOMAIN_C_SAG_ZMP + DOMAIN_E_TURNING
+    + [c for c in DOMAIN_F_FOOT_MOS if not c.startswith("f_")]
+)
+FULL_COLS = (
+    DOMAIN_A_PACE + DOMAIN_B_POSTURE_ARM + DOMAIN_C_SAG_ZMP
+    + DOMAIN_D_CORONAL_2DZMP + DOMAIN_E_TURNING + DOMAIN_F_FOOT_MOS
+)
+
 
 def prep_demographics(df: pd.DataFrame) -> np.ndarray:
     """Return (N, 3) array [age, sex_male, height_cm] with safe fallback medians."""
@@ -400,10 +412,10 @@ def main():
     skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
     folds = list(skf.split(np.zeros(len(df_pd_hc)), y_main))
 
-    core_cols = DOMAIN_A_PACE + DOMAIN_B_POSTURE_ARM + DOMAIN_C_SAG_ZMP + DOMAIN_D_CORONAL_2DZMP + DOMAIN_E_TURNING
-    full_cols = core_cols + DOMAIN_F_FOOT_MOS
-    kin_only_cols = DOMAIN_A_PACE + DOMAIN_B_POSTURE_ARM + DOMAIN_E_TURNING
-    side_only_cols = DOMAIN_A_PACE + DOMAIN_B_POSTURE_ARM + DOMAIN_C_SAG_ZMP + DOMAIN_E_TURNING
+    core_cols = CORE_DUAL_ZMP_COLS
+    full_cols = FULL_COLS
+    kin_only_cols = KINEMATICS_NO_ZMP_COLS
+    side_only_cols = SIDE_ONLY_COLS
 
     # 1) Batch-invariance audit on PD_OFF
     batch_audit = run_batch_invariance_audit(df_pd_hc[df_pd_hc["cohort"] == "PD"], full_cols)

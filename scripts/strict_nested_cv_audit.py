@@ -32,10 +32,10 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 import sys
 import time
 import warnings
-import os
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -1035,10 +1035,10 @@ def main():
         pv = pd.to_numeric(oof_v2_df[col_n], errors="coerce").values
         tab_arms_m93[tag_n] = {"Full": round(float(roc_auc_score(y_main, pv)), 4), "Matched93": round(float(roc_auc_score(y_main[matched93_mask], pv[matched93_mask])), 4)}
 
-    # Feature-domain ablations + Raw 70-dim (no W-Score)
-    kin_no_zmp = [c for c in (eval_mod.DOMAIN_A_PACE + eval_mod.DOMAIN_B_POSTURE_ARM + eval_mod.DOMAIN_D_CORONAL_2DZMP + eval_mod.DOMAIN_E_TURNING + eval_mod.DOMAIN_F_FOOT_MOS) if c not in eval_mod.ZMP_ONLY_COLS]
-    side_only = eval_mod.DOMAIN_A_PACE + eval_mod.DOMAIN_B_POSTURE_ARM + eval_mod.DOMAIN_C_SAG_ZMP + eval_mod.DOMAIN_E_TURNING + [c for c in eval_mod.DOMAIN_F_FOOT_MOS if not c.startswith("f_")]
-    core_cols = eval_mod.DOMAIN_A_PACE + eval_mod.DOMAIN_B_POSTURE_ARM + eval_mod.DOMAIN_C_SAG_ZMP + eval_mod.DOMAIN_D_CORONAL_2DZMP
+    # Feature-domain ablations + Raw 69-dim (no W-Score) — unified single-source-of-truth definitions from eval_mod
+    kin_no_zmp = eval_mod.KINEMATICS_NO_ZMP_COLS
+    side_only = eval_mod.SIDE_ONLY_COLS
+    core_cols = eval_mod.CORE_DUAL_ZMP_COLS
     for aname, acols, use_w in [
         ("Front_Only", eval_mod.DOMAIN_D_FRONT_ONLY, True),
         ("Foot_MoS_Only", eval_mod.DOMAIN_F_FOOT_MOS, True),

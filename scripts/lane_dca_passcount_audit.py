@@ -24,10 +24,10 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 import sys
 import time
 import warnings
-import os
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -234,7 +234,10 @@ def main():
     # Pass-level tabular features (intersection of full_cols available in pass_features_v2.csv)
     pass_feat_cols = [c for c in full_cols if c in pri_pf.columns]
     X_pf_raw = pri_pf[pass_feat_cols].apply(pd.to_numeric, errors="coerce").values.astype(np.float64)
-    print(f"Pass-level tabular features available: {len(pass_feat_cols)} / {len(full_cols)}", flush=True)
+    # Strictly straight-pass-only columns for Audit C (excluding whole-video turning metrics)
+    pass_noturn_cols = [c for c in pass_feat_cols if c not in eval_mod.DOMAIN_E_TURNING]
+    X_pf_noturn_raw = pri_pf[pass_noturn_cols].apply(pd.to_numeric, errors="coerce").values.astype(np.float64)
+    print(f"Pass-level tabular features available: {len(pass_feat_cols)} / {len(full_cols)} (straight-pass-only Audit C: {len(pass_noturn_cols)})", flush=True)
 
     # Pre-group pass indices per subject in exact chronological recording order (pair_key, pass_idx)
     pri_order_idx = np.lexsort((pri_meta["pass_idx"].values.astype(int), pri_meta["pair_key"].astype(str).values))
@@ -252,12 +255,14 @@ def main():
 
     # Build pass-level full medians, left-only medians, right-only medians for Branch A pass-level audit
     X_pass_all_med = np.full((len(sids_main), len(pass_feat_cols)), np.nan, dtype=np.float64)
+    X_pass_noturn_all_med = np.full((len(sids_main), len(pass_noturn_cols)), np.nan, dtype=np.float64)
     X_pass_left_med = np.full((len(sids_main), len(pass_feat_cols)), np.nan, dtype=np.float64)
     X_pass_right_med = np.full((len(sids_main), len(pass_feat_cols)), np.nan, dtype=np.float64)
     has_left = np.zeros(len(sids_main), dtype=bool)
     has_right = np.zeros(len(sids_main), dtype=bool)
     for i, s in enumerate(sids_main):
         X_pass_all_med[i] = np.nanmedian(X_pf_raw[subj_pass_idx[s]], axis=0)
+        X_pass_noturn_all_med[i] = np.nanmedian(X_pf_noturn_raw[subj_pass_idx[s]], axis=0)
         if len(subj_left_pass_idx[s]) > 0:
             X_pass_left_med[i] = np.nanmedian(X_pf_raw[subj_left_pass_idx[s]], axis=0)
             has_left[i] = True
@@ -295,6 +300,8 @@ def main():
     # Store per-fold nested standardization (pass-level Branch A + Branch B) & outer pass-level Branch A models
     fold_pass_tab_models = []
     fold_nested_pass_std = []
+    fold_pass_noturn_models = []
+    fold_nested_noturn_std = []
 
     for fi, (tr_idx, te_idx) in enumerate(folds):
         ft0 = time.time()
@@ -308,6 +315,7 @@ def main():
         in3 = list(StratifiedKFold(n_splits=3, shuffle=True, random_state=1000 + fi).split(np.zeros(len(tr_idx)), tr_y))
         z_tab_s_in = np.zeros(len(tr_idx), dtype=np.float64)
         z_tab_p_in = np.zeros(len(tr_idx), dtype=np.float64)
+        z_tab_nt_in = np.zeros(len(tr_idx), dtype=np.float64)
         z_v2_in = np.zeros(len(tr_idx), dtype=np.float64)
         z_stgcn_in = np.zeros(len(tr_idx), dtype=np.float64)
 
@@ -317,9 +325,11 @@ def main():
             # Inner session Branch A
             m_ts = nest_mod.fit_branch_a(X_sess_main[g_itr], D_main[g_itr], y_main[g_itr], seed=42 + fi * 10 + ii)
             z_tab_s_in[iva] = nest_mod.predict_branch_a_logit(m_ts, X_sess_main[g_iva], D_main[g_iva])
-            # Inner pass-level Branch A (for 100% nested short-clip curve!)
+            # Inner pass-level Branch A (lane audit) + strictly no-turning pass-level Branch A (Audit C short-input)
             m_tp = nest_mod.fit_branch_a(X_pass_all_med[g_itr], D_main[g_itr], y_main[g_itr], seed=42 + fi * 10 + ii)
             z_tab_p_in[iva] = nest_mod.predict_branch_a_logit(m_tp, X_pass_all_med[g_iva], D_main[g_iva])
+            m_tnt = nest_mod.fit_branch_a(X_pass_noturn_all_med[g_itr], D_main[g_itr], y_main[g_itr], seed=42 + fi * 10 + ii)
+            z_tab_nt_in[iva] = nest_mod.predict_branch_a_logit(m_tnt, X_pass_noturn_all_med[g_iva], D_main[g_iva])
             # Inner PI-DVNet-v2
             itr_sids = sids_main[g_itr]
             iva_sids = sids_main[g_iva]
@@ -351,8 +361,10 @@ def main():
         # Fit strictly nested standardization & 2-parameter Platt scalers on inner-3-fold logits ONLY!
         zt_s_mu, zt_s_sd = float(np.mean(z_tab_s_in)), float(np.std(z_tab_s_in) + 1e-6)
         zt_p_mu, zt_p_sd = float(np.mean(z_tab_p_in)), float(np.std(z_tab_p_in) + 1e-6)
+        zt_nt_mu, zt_nt_sd = float(np.mean(z_tab_nt_in)), float(np.std(z_tab_nt_in) + 1e-6)
         zd_mu, zd_sd = float(np.mean(z_v2_in)), float(np.std(z_v2_in) + 1e-6)
         fold_nested_pass_std.append((zt_p_mu, zt_p_sd, zd_mu, zd_sd))
+        fold_nested_noturn_std.append((zt_nt_mu, zt_nt_sd, zd_mu, zd_sd))
 
         z_hyb_s_in = 0.60 * ((z_tab_s_in - zt_s_mu) / zt_s_sd) + 0.40 * ((z_v2_in - zd_mu) / zd_sd)
         platt_hyb = LogisticRegression(C=1e4, max_iter=1000).fit(z_hyb_s_in.reshape(-1, 1), tr_y)
@@ -367,6 +379,8 @@ def main():
 
         m_tp_out = nest_mod.fit_branch_a(X_pass_all_med[tr_idx], D_main[tr_idx], tr_y, seed=42 + fi)
         fold_pass_tab_models.append((m_tp_out, te_idx))
+        m_tnt_out = nest_mod.fit_branch_a(X_pass_noturn_all_med[tr_idx], D_main[tr_idx], tr_y, seed=42 + fi)
+        fold_pass_noturn_models.append((m_tnt_out, te_idx))
         z_tab_pass_oof[te_idx] = nest_mod.predict_branch_a_logit(m_tp_out, X_pass_all_med[te_idx], D_main[te_idx])
         te_hl = te_idx[has_left[te_idx]]
         te_hr = te_idx[has_right[te_idx]]
@@ -513,25 +527,25 @@ def main():
     k_list = [1, 2, 4, 6, 10, 15, 999]
 
     def eval_pass_subset(selected_indices_per_subj: List[List[int]], valid_mask: np.ndarray | None = None) -> Dict:
-        X_sub = np.full((len(sids_main), len(pass_feat_cols)), np.nan, dtype=np.float64)
+        X_sub = np.full((len(sids_main), len(pass_noturn_cols)), np.nan, dtype=np.float64)
         zd_sub = np.full(len(sids_main), np.nan, dtype=np.float64)
         walk_secs = []
         n_used = []
         for i, idxs in enumerate(selected_indices_per_subj):
             if len(idxs) == 0:
                 continue
-            X_sub[i] = np.nanmedian(X_pf_raw[idxs], axis=0)
+            X_sub[i] = np.nanmedian(X_pf_noturn_raw[idxs], axis=0)
             zd_sub[i] = float(np.mean(pass_oof_v2[idxs]))
             walk_secs.append(float(np.sum(pri_dur[idxs])))
             n_used.append(len(idxs))
 
         zt_sub = np.full(len(sids_main), np.nan, dtype=np.float64)
         zh_sub = np.full(len(sids_main), np.nan, dtype=np.float64)
-        for fi, (m_tp_out, te_idx) in enumerate(fold_pass_tab_models):
-            zt_p_mu, zt_p_sd, zd_mu, zd_sd = fold_nested_pass_std[fi]
+        for fi, (m_tnt_out, te_idx) in enumerate(fold_pass_noturn_models):
+            zt_nt_mu, zt_nt_sd, zd_mu, zd_sd = fold_nested_noturn_std[fi]
             ok_te = te_idx[np.isfinite(zd_sub[te_idx])]
-            zt_sub[ok_te] = nest_mod.predict_branch_a_logit(m_tp_out, X_sub[ok_te], D_main[ok_te])
-            zh_sub[ok_te] = 0.60 * ((zt_sub[ok_te] - zt_p_mu) / zt_p_sd) + 0.40 * ((zd_sub[ok_te] - zd_mu) / zd_sd)
+            zt_sub[ok_te] = nest_mod.predict_branch_a_logit(m_tnt_out, X_sub[ok_te], D_main[ok_te])
+            zh_sub[ok_te] = 0.60 * ((zt_sub[ok_te] - zt_nt_mu) / zt_nt_sd) + 0.40 * ((zd_sub[ok_te] - zd_mu) / zd_sd)
 
         m_ok = np.isfinite(zh_sub) if valid_mask is None else (valid_mask & np.isfinite(zh_sub))
         m_mat = m_ok & matched93
