@@ -447,6 +447,8 @@ def main():
 
     ablation_results = {}
     oof_full = None
+    oof_kin33 = None
+    oof_core51 = None
     extra_full = None
     extra_sets = {"PD_ON": df_pd_on, "PDZ_OFF": df_pdz_off, "PDZ_ON": df_pdz_on}
 
@@ -468,9 +470,32 @@ def main():
                     f"{st['SameBatch_ALLDATA']['auc']:7.4f} | {st['Early_HY_le1p5']['auc']:.4f} | "
                     f"{st['Full']['bacc']:.4f} | {st['Full']['sens_at_90spec']:.4f}"
                 )
+        if arm_name == "4_Kinematics_Only":
+            oof_kin33 = oofs["Ensemble"]
+        if arm_name == "7_Paper1_Core_Dual_ZMP":
+            oof_core51 = oofs["Ensemble"]
         if arm_name == "8_Full_Halpe26_Dual_ZMP_Foot":
             oof_full = oofs
             extra_full = ex_p
+
+    # Exact reproducible stratified paired bootstrap (pos then neg, n_boot=2000, seed=42; matches 06_jbhi_reviewer_audit_suite.paired_boot_diff)
+    rng_ab = np.random.default_rng(42)
+    pos_ab, neg_ab = np.where(y_main == 1)[0], np.where(y_main == 0)[0]
+    diffs_ab = np.empty(2000, dtype=np.float64)
+    for b_i in range(2000):
+        idx_b = np.concatenate([rng_ab.choice(pos_ab, len(pos_ab), replace=True), rng_ab.choice(neg_ab, len(neg_ab), replace=True)])
+        diffs_ab[b_i] = roc_auc_score(y_main[idx_b], oof_core51[idx_b]) - roc_auc_score(y_main[idx_b], oof_kin33[idx_b])
+    ablation_dynamics_boot = {
+        "core51_auc": round(float(roc_auc_score(y_main, oof_core51)), 4),
+        "kin33_auc": round(float(roc_auc_score(y_main, oof_kin33)), 4),
+        "delta": round(float(roc_auc_score(y_main, oof_core51) - roc_auc_score(y_main, oof_kin33)), 4),
+        "ci_low": round(float(np.percentile(diffs_ab, 2.5)), 4),
+        "ci_high": round(float(np.percentile(diffs_ab, 97.5)), 4),
+        "p_boot": round(float(min(2.0 * min(np.mean(diffs_ab <= 0.0), np.mean(diffs_ab >= 0.0)), 1.0)), 4),
+        "n_boot": 2000,
+        "seed": 42,
+    }
+    print(f"\n[2b] Controlled Dynamics Ablation Bootstrap (Core 51d vs Kinematics 33d): {ablation_dynamics_boot}")
 
     # Save OOF predictions for Full Halpe-26 model
     oof_save = df_pd_hc[["subject_id", "cohort", "medication_state", "age", "sex", "hy_stage_parsed", "updrs_off", "movement_off", "in_matched_1to1", "dominant_wave", "dominant_regime"]].copy()
@@ -681,6 +706,7 @@ def main():
         "zeroshot_pdz_vs_hc": pdz_zs,
         "pd_vs_pdz_differential": diff_rows,
         "top20_wscore_biomarkers": feat_effects[:20],
+        "ablation_dynamics_paired_bootstrap": ablation_dynamics_boot,
     }
     with open(OUT_DIR / "jbhi_v2_rtmpose26_results.json", "w", encoding="utf-8") as f:
         json.dump(master, f, indent=2, ensure_ascii=False)
