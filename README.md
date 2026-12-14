@@ -56,11 +56,14 @@ The smoke test verifies:
     ├── README.md                    # Data-root configuration & reproduction guide
     ├── helpers/                     # Shared baseline, ablation, and reviewer-audit helper modules
     ├── extract_gait_features.py     # Dual-view 69-feature extraction
+    ├── build_dualview_pass_tensors.py # Synchronized 10.0 Hz pass-tensor builder (dualview_pass_tensors_v2.npz)
     ├── train_pidvnet_v2.py          # 5-fold subject-grouped PI-DVNet-v2 training
     ├── strict_nested_cv_audit.py    # Inner-3-fold nested standardization, Platt & NIP audit
     ├── repeated_5x5_nested_cv.py    # 5x5 repeated partition-invariance nested CV
     └── lane_dca_passcount_audit.py  # Single-lane, paired lane shift, equal-footing DCA & pass-count audits
 ```
+
+> **Note on controlled clinical data dependencies:** Scripts under `scripts/` expect institutional intermediate artifacts generated from raw IRB-governed videos (`$GAIT_DATA_ROOT/derived/video_gait_v2_rtmpose26/{skeletons/, features/pair_sync_audit_v2.csv, features/pass_features_v2.csv, features/session_features_v2.csv, tensors/dualview_pass_tensors_v2.npz}` and clinical metadata under `$GAIT_DATA_ROOT/derived/pd_v1_1/`). See `scripts/README.md` for pipeline order and `verify_synthetic_pipeline.py` for zero-patient-data end-to-end verification.
 
 ---
 
