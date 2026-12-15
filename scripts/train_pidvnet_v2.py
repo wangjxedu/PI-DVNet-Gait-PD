@@ -12,7 +12,7 @@ Eliminates ALL static-posture / lateral-lane / camera-yaw shortcuts found in raw
   5. Complete Clinical Validation on EXACT SAME 5-Fold Zero-Leakage Split:
      - Full / Age>=50 / 1:1 Matched / SameBatch / Same-Lane / Left-vs-Right Lane Bias (Delta P)
      - Early PD (H-Y<=1.5) & Zero-Shot PDZ (n=41)
-     - Within-PD Clinical Severity Correlation (H-Y, Gait 3.10, UPDRS-III)
+     - Within-PD Clinical Severity Correlation (H-Y, CMGS, UPDRS-III)
      - Strictly Held-Out Fold Paired Levodopa ON vs OFF Shift (n=87 PD pairs)!
 """
 from __future__ import annotations

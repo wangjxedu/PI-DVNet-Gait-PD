@@ -7,4 +7,5 @@ xgboost>=2.0.0
 torch>=2.1.0
 opencv-python>=4.8.0
 onnxruntime>=1.16.0
+rtmlib>=0.0.13
 matplotlib>=3.7.0

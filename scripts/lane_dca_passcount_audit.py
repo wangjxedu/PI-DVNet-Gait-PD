@@ -4,9 +4,9 @@ Phase 4 Step 12: Independent Code-Audit Verification Suite (Zero-Leakage)
 =========================================================================
 Resolves all three empirical questions from independent audit:
   A. TRUE WITHIN-SUBJECT PAIRED PASS-LEVEL WALKWAY-LANE AUDIT (372 paired subjects: 282 HC + 90 PD OFF)
-     + PURE SINGLE-LANE SCREENING (Pure Right-Walkway n=399, Pure Left-Walkway n=380):
+     + PURE SINGLE-LANE SCREENING (Pure Right-Walkway n=398, Pure Left-Walkway n=380):
        Evaluates PI-DVNet-v1 (raw), CrossAttn-BiGRU (raw), Dual-View Transformer (raw),
-       Dual-View ST-GCN, PI-DVNet-v2 (dynamics-invariant), Pass-Level W-Score, and
+       Dual-View ST-GCN, PI-DVNet-v2 (dynamics-based), Single-Lane W-Score, and
        Strictly Nested Pass-Level Hybrid on each subject's LEFT passes (fx<650) vs RIGHT passes (fx>700).
   B. EQUAL-FOOTING STRICTLY NESTED INNER-3-FOLD PLATT CALIBRATION & 17-THRESHOLD DCA:
        Fits 2-parameter Platt scaling identically on strictly out-of-training inner 3-fold logits
@@ -578,7 +578,7 @@ def main():
     for r in contig_all:
         print(f"    k={str(r['k_passes']):>3s} (~{r['med_clinic_sec']:5.1f}s clinic / {r['med_walk_sec']:4.1f}s walk) | Hyb Full={r['hyb_full']:.4f} ({r['pct_of_full']:5.1f}%) | M93={r['hyb_mat93']:.4f} | v2={r['v2_full']:.4f} | Tab={r['tab_full']:.4f}", flush=True)
 
-    # C2. Contiguous first-k RIGHT-WALKWAY passes (single-lane clinic scenario, n=399)
+    # C2. Contiguous first-k RIGHT-WALKWAY passes (single-lane clinic scenario, n=398)
     contig_right = []
     for k in k_list:
         sel = [subj_right_pass_idx[s][:k] if k < 999 else subj_right_pass_idx[s] for s in sids_main]
@@ -593,7 +593,7 @@ def main():
         r["med_walk_sec"] = round(r["med_walk_sec"], 1)
         r["med_clinic_sec"] = round(r["med_clinic_sec"], 1)
 
-    print("  [C2: Contiguous First-k RIGHT-Walkway Passes (Strictly Nested, Single Lane, n=399)]", flush=True)
+    print("  [C2: Contiguous First-k RIGHT-Walkway Passes (Strictly Nested, Single Lane, n=398)]", flush=True)
     for r in contig_right:
         print(f"    k={str(r['k_passes']):>3s} (~{r['med_clinic_sec']:5.1f}s clinic / {r['med_walk_sec']:4.1f}s walk) | Hyb Full={r['hyb_full']:.4f} ({r['pct_of_full']:5.1f}%) | M93={r['hyb_mat93']:.4f} | v2={r['v2_full']:.4f} | Tab={r['tab_full']:.4f}", flush=True)
 

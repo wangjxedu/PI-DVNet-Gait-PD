@@ -1,8 +1,8 @@
-# Calibration-Free Physics-Informed Dual-View RGB Gait Dynamics & Normative Deviation Modeling (`PI-DVNet-v2`)
+# Calibration-Free Dual-View Video Gait Analysis (`PI-DVNet-v2` + Normative W-Scores)
 
 Official modular Python implementation for:
 
-> **Calibration-Free Physics-Informed Dual-View RGB Gait Dynamics and Normative Deviation Modeling for Parkinson's Disease Screening and Severity Assessment**  
+> **Calibration-free dual-view video gait analysis for Parkinson's disease screening and motor severity assessment**  
 > Jinxuan Wang\*, Hua Huo, Ganqin Du, Wei Si, Chen Zhang  
 > *School of Artificial Intelligence, Luoyang Institute of Science and Technology; School of Information Engineering & First Affiliated Hospital, Henan University of Science and Technology.*
 
@@ -16,7 +16,7 @@ This repository provides the complete, privacy-preserving algorithmic pipeline f
 2. **Batched Halpe-26 Whole-Body & Foot Pose (`src/pose_rtmpose26.py`) + Active-Walker Tracking (`src/tracking.py`)**: ONNX Runtime CUDA batched `YOLOv8m + RTMPose-x` (Halpe-26 including 6 bilateral foot landmarks) with continuous-time multi-person clinician rejection.
 3. **Calibration-Free Pinhole Projective Synchronization (`src/sync.py`)**: Aligns unsynchronized side and front cameras without genlock or checkerboards by maximizing depth-coupled correlation $x_s(t+\tau) \propto 1/h_f(t)$ with half-video drift QC.
 4. **Uniform 10.0 Hz PCHIP Harmonization & 10-Segment 2D CoM-ZMP Biomechanics (`src/biomechanics.py`)**: Shape-preserving PCHIP resampling onto a strict 10.0 Hz grid ($\Delta t=0.100\text{ s}$), 3.5 Hz zero-phase Butterworth filtering, 10-segment Winter/Dempster 2D kinematic-inertial CoM-ZMP proxies, Hof XCoM Margin of Stability, Halpe-26 foot micro-kinematics, and 180° turning pauses.
-5. **HC-Normative W-Score & Dynamics-Invariant `PI-DVNet-v2` Hybrid (`src/normative_wscore.py`, `src/model_pidvnet_v2.py`)**: Strictly in-fold age/sex/height-adjusted Ridge W-Scores fused with a lightweight 315.4 K-parameter three-stream temporal network (zero-mean dynamics, front-view horizontal-mirror augmentation, dilated ResTCNs, bidirectional 4-head cross-view attention, and physics-gated FiLM) under inner-3-fold nested standardization and 2-parameter Platt calibration.
+5. **HC-Normative W-Score & Dynamics-Based `PI-DVNet-v2` Hybrid (`src/normative_wscore.py`, `src/model_pidvnet_v2.py`)**: Strictly in-fold age/sex/height-adjusted Ridge W-Scores (with standardized covariates) fused with a lightweight 315.4 K-parameter three-stream temporal network (zero-mean dynamics, front-view horizontal-mirror augmentation, dilated ResTCNs, bidirectional 4-head cross-view attention, and physics-gated FiLM) under inner-3-fold nested standardization and 2-parameter Platt calibration.
 
 ---
 
@@ -30,9 +30,9 @@ python verify_synthetic_pipeline.py
 ```
 
 The smoke test verifies:
-- Calibration-free pinhole synchronization (`true lag = +0.200 s`, mixed 30 fps vs. ~9.5 fps `[3,3,4]` stream)
+- Calibration-free pinhole synchronization (`true lag = +0.200 s`, mixed 30 fps vs. simulated irregular ~9.23 Hz `[3,3,4,3,3,4,2,4]` stream)
 - Uniform 10.0 Hz PCHIP resampling, straight-pass segmentation, and 10-segment 2D CoM-ZMP feature extraction
-- `PI-DVNet-v2` parameter count (`~315.4 K`), exact static-position shift invariance, CPU inference latency, temporal attention, and three-stream Input × Gradient attribution
+- `PI-DVNet-v2` parameter count (`~315.4 K`), zero-mean input-stream translation invariance (`build_dynamics_invariant_tensors`), CPU inference latency, temporal attention, and three-stream Input × Gradient attribution
 - Strictly in-fold HC-normative Ridge W-Score fitting and nested 2-parameter Platt hybrid fusion
 
 ---
@@ -51,7 +51,7 @@ The smoke test verifies:
 │   ├── sync.py                      # Calibration-free projective synchronization
 │   ├── biomechanics.py              # 10.0 Hz PCHIP + 10-segment 2D CoM-ZMP + Halpe-26 metrics
 │   ├── normative_wscore.py          # Strictly in-fold Ridge W-Score & nested Platt fusion
-│   └── model_pidvnet_v2.py          # Dynamics-invariant PI-DVNet-v2 & Input x Gradient
+│   └── model_pidvnet_v2.py          # Dynamics-based PI-DVNet-v2 & Input x Gradient
 └── scripts/
     ├── README.md                    # Data-root configuration & reproduction guide
     ├── helpers/                     # Shared baseline, ablation, and reviewer-audit helper modules
@@ -69,9 +69,9 @@ The smoke test verifies:
 
 ## Data Availability & Ethics Governance
 
-This study was approved by the Ethics Committee of the First Affiliated Hospital of Henan University of Science and Technology (**IRB Approval No. 2023-03-K0029**) and conducted in accordance with the Declaration of Helsinki with written informed consent.
+This study was approved by the Medical Ethics Committee of the First Affiliated Hospital of Henan University of Science and Technology (**Project No. 2023-03-K0029; Ref. No. 2023-469; approved June 8, 2023**) and conducted in accordance with the Declaration of Helsinki with written informed consent.
 
-To protect patient privacy, **no raw clinical videos, subject-level skeleton trajectories, or clinical registry tables are included in this repository**. Qualified academic researchers may submit controlled-access requests to the corresponding author (`wangjxedu@163.com`), subject to institutional data-custodian and Ethics Committee approval (No. 2023-03-K0029) and a formal data-use agreement.
+To protect patient privacy, **no raw clinical videos, subject-level skeleton trajectories, or clinical registry tables are included in this repository**. Qualified academic researchers may submit controlled-access requests to the corresponding author (`wangjx@lit.edu.cn`; `wangjxedu@163.com`), subject to institutional data-custodian and Ethics Committee approval (Project No. 2023-03-K0029) and a formal data-use agreement.
 
 ---
 

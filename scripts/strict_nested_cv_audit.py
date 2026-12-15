@@ -443,6 +443,7 @@ def main():
     age_main = pd.to_numeric(df_pd_hc["age"], errors="coerce").values
     hy_main = pd.to_numeric(df_pd_hc["hy_stage_parsed"], errors="coerce").values
     updrs_main = pd.to_numeric(df_pd_hc["updrs_off"], errors="coerce").values if "updrs_off" in df_pd_hc.columns else pd.to_numeric(hp_pri["updrs"], errors="coerce").values
+    updrs_main = np.where(np.isfinite(updrs_main) & (np.abs(updrs_main - np.round(updrs_main)) > 1e-6), np.nan, updrs_main)
     cmgs_main = pd.to_numeric(hp_pri["gait310"], errors="coerce").values
     speed_main = pd.to_numeric(df_pd_hc["walk_speed_mps"], errors="coerce").values
     early_mask = (y_main == 0) | ((y_main == 1) & (hy_main <= 1.5))
@@ -452,7 +453,7 @@ def main():
     h_raw = pd.to_numeric(df_pd_hc["height_cm"], errors="coerce").values
     cc_mask = np.isfinite(age_main) & np.isfinite(h_raw) & (h_raw >= 120) & (h_raw <= 210)
 
-    # Load Branch A features & demographics (exact 70 features from 04_evaluate_jbhi_v2_rtmpose26)
+    # Load Branch A features & demographics (exact 69 features from 04_evaluate_jbhi_v2_rtmpose26)
     feat_cols = (
         eval_mod.DOMAIN_A_PACE + eval_mod.DOMAIN_B_POSTURE_ARM + eval_mod.DOMAIN_C_SAG_ZMP
         + eval_mod.DOMAIN_D_CORONAL_2DZMP + eval_mod.DOMAIN_E_TURNING + eval_mod.DOMAIN_F_FOOT_MOS

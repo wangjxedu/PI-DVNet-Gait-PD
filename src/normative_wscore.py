@@ -9,6 +9,7 @@ from typing import Tuple
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.preprocessing import StandardScaler
 
 
 @dataclass
@@ -34,6 +35,7 @@ class HCNormativeWScoreTransformer:
         self.clip_val = clip_val
         self.medians_: np.ndarray | None = None
         self.cov_medians_: np.ndarray | None = None
+        self.cov_scaler_: StandardScaler | None = None
         self.models_: list[Ridge] = []
         self.res_stds_: np.ndarray | None = None
 
@@ -46,9 +48,11 @@ class HCNormativeWScoreTransformer:
         self.cov_medians_ = np.nanmedian(cov, axis=0)
         X_imp = np.where(np.isnan(X), self.medians_[None, :], X)
         cov_imp = np.where(np.isnan(cov), self.cov_medians_[None, :], cov)
+        self.cov_scaler_ = StandardScaler()
+        cov_scaled = self.cov_scaler_.fit_transform(cov_imp)
 
         X_hc = X_imp[hc_mask]
-        cov_hc = cov_imp[hc_mask]
+        cov_hc = cov_scaled[hc_mask]
         self.models_ = []
         stds = []
         for j in range(X.shape[1]):
@@ -62,15 +66,16 @@ class HCNormativeWScoreTransformer:
         return self
 
     def transform(self, X: np.ndarray, cov: np.ndarray) -> np.ndarray:
-        assert self.medians_ is not None and self.cov_medians_ is not None and self.res_stds_ is not None
+        assert self.medians_ is not None and self.cov_medians_ is not None and self.cov_scaler_ is not None and self.res_stds_ is not None
         X = np.asarray(X, dtype=np.float64)
         cov = np.asarray(cov, dtype=np.float64)
         X_imp = np.where(np.isnan(X), self.medians_[None, :], X)
         cov_imp = np.where(np.isnan(cov), self.cov_medians_[None, :], cov)
+        cov_scaled = self.cov_scaler_.transform(cov_imp)
 
         W = np.zeros_like(X_imp, dtype=np.float64)
         for j, reg in enumerate(self.models_):
-            pred = reg.predict(cov_imp)
+            pred = reg.predict(cov_scaled)
             W[:, j] = np.clip((X_imp[:, j] - pred) / self.res_stds_[j], -self.clip_val, self.clip_val)
         return W
 

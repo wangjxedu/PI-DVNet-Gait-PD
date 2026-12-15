@@ -1,5 +1,5 @@
 """
-model_pidvnet_v2.py — Lightweight dynamics-invariant dual-view physics-informed network (PI-DVNet-v2).
+model_pidvnet_v2.py — Lightweight dynamics-based dual-view physics-informed network (PI-DVNet-v2).
 
 Architecture (~315.4 K parameters, 1.26 MB FP32):
   - Stream 1: Side-view zero-mean joint oscillations + velocities (76 channels)
@@ -160,7 +160,7 @@ class MaskedAttnPool(nn.Module):
 
 
 class PIDVNetV2Invariant(nn.Module):
-    """Dynamics-invariant dual-view physics-informed temporal network (PI-DVNet-v2)."""
+    """Dynamics-based dual-view physics-informed temporal network (PI-DVNet-v2)."""
 
     def __init__(self, d_model: int = 64):
         super().__init__()

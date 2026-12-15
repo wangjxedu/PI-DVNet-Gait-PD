@@ -7,11 +7,11 @@ framework using purely synthetic dual-view Halpe-26 gait trajectories (no clinic
 subject data required):
 
   1. Calibration-Free Projective Synchronization (x_s(t + tau) ~ 1 / h_f(t))
-     Tests exact lag recovery (true lag = +0.200 s) under mixed 30 fps vs. held ~9.5 fps [3,3,4] streams.
+     Tests exact lag recovery (true lag = +0.200 s) under mixed 30 fps vs. simulated irregular ~9.23 Hz [3,3,4,3,3,4,2,4] streams.
   2. Uniform 10.0 Hz PCHIP Harmonization + 3.5 Hz Butterworth Filtering & 10-Segment 2D CoM-ZMP
-     Verifies cross-hardware equivalence (30 fps -> 10 Hz vs. simulated ~9.5 fps -> PCHIP 10 Hz),
+     Verifies cross-hardware equivalence (30 fps -> 10 Hz vs. simulated ~9.23 Hz -> PCHIP 10 Hz),
      straight-pass segmentation, and biomechanical metric extraction.
-  3. Lightweight Dynamics-Invariant PI-DVNet-v2 Forward Pass, Latency & Input x Gradient Attribution
+  3. Lightweight Dynamics-Based PI-DVNet-v2 Forward Pass, Latency & Input x Gradient Attribution
      Verifies parameter count (~315.4 K), mirror/shift invariance, attention weights, and 3-stream shares.
   4. Strictly In-Fold HC-Normative W-Score Transformation & Nested Platt Hybrid Fusion
      Verifies zero-leakage nested 5-fold standardization, Platt calibration, and hybrid probability readout.
@@ -61,14 +61,14 @@ def _generate_synthetic_halpe26_pair(
     # Side timestamps at native 30 fps
     t_s = np.arange(0.0, duration_sec, 1.0 / side_fps, dtype=np.float64)
 
-    # Front timestamps: either native 30 fps or irregular ~9.5 Hz [3,3,4] refresh cadence
+    # Front timestamps: either native 30 fps or simulated irregular ~9.23 Hz [3,3,4,3,3,4,2,4] cadence
     if front_held_9p5:
         idx = [0]
-        pat = [3, 3, 4]
+        pat = [3, 3, 4, 3, 3, 4, 2, 4]
         p = 0
         n_total = int(duration_sec * 30.0)
-        while idx[-1] + pat[p % 3] < n_total:
-            idx.append(idx[-1] + pat[p % 3])
+        while idx[-1] + pat[p % len(pat)] < n_total:
+            idx.append(idx[-1] + pat[p % len(pat)])
             p += 1
         t_f = np.asarray(idx, dtype=np.float64) / 30.0
     else:
@@ -182,7 +182,7 @@ def main():
     sync_res = projective_sync_timed(t_s, kpts_s, t_f_9p5, kpts_f_9p5)
     lag_err = abs(sync_res.lag_sec - true_lag)
     print(
-        f"[Stage 1] Projective Sync (30 fps side vs ~9.5 fps front): "
+        f"[Stage 1] Projective Sync (30 fps side vs ~9.23 Hz front): "
         f"ok={sync_res.ok} | est_lag={sync_res.lag_sec:+.4f}s (true {true_lag:+.3f}s, err={lag_err:.4f}s) | "
         f"|r|={sync_res.abs_r_sync:.5f} | half_drift={sync_res.half_drift_sec:.4f}s"
     )

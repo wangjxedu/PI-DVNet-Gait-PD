@@ -2,7 +2,7 @@
 """
 Phase 3 Step 1: Full Dual-View Halpe-26 Synchronization & Biomechanical Feature Extraction
 ==========================================================================================
-Processes all 3,301 exact 1-to-1 s/f pairs across the 6,606 extracted Halpe-26 .npz skeletons:
+Processes all 3,298 matched 1-to-1 s/f pairs across the 6,606 extracted Halpe-26 .npz skeletons:
   1. Continuous-time pinhole projective-geometry auto-sync (`x_s(t+lag) ~ 1/h_f(t)`)
      with first-half vs second-half drift check.
   2. Exact physical timestamp PCHIP resampling onto strict uniform 10.0 Hz grid

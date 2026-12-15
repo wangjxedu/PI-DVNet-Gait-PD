@@ -1,1 +1,1 @@
-"""Core reusable modules for PD Dual-View Gait JBHI pipeline."""
+"""Core reusable modules for the PD dual-view gait analysis pipeline."""

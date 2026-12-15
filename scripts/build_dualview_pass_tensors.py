@@ -3,7 +3,7 @@
 Phase 3 Step 4: Build Synchronized 10.0 Hz Dual-View Physics Pass-Tensor Dataset
 ================================================================================
 Extracts fixed-length (T=48, 4.8s at 10.0 Hz, zero-padded with binary mask) camera-invariant,
-height-normalized dual-view sequence tensors for ALL ~18,478 synchronized straight passes across
+height-normalized dual-view sequence tensors for ALL 18,479 synchronized straight passes across
 all 462 strict subjects (HC, PD_OFF, PD_ON, PDZ_OFF, PDZ_ON):
   - X_side:  (N, 48, 46) float16 = 19 Halpe-26 joints (38 ch) + 8 sagittal physics channels
              [vx_com, vy_com, ax_com, jx_com, zmp_margin_s, ank_dx, arm_recip, hof_mos_ap]
